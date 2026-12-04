@@ -733,5 +733,24 @@ def baz():
    ;; (sit-for 0.1 t)
    (should (not (py-empty-line-p)))))
 
+
+(ert-deftest py-ert-fill-comment-test-56QFjZ ()
+  (py-test-point-min
+   "class Foo(Bar):
+    def baz(self): # Given a winning upgrade path, we can ceiling the maximum image number from that path to be applied.  This is useful for image testing purposes.  XXX
+        self.assertEqual([str(image.version) for image in state.winner],
+                             [])"
+   'python-mode
+   'py-debug-p
+   (when py-debug-p (font-lock-ensure))
+   (goto-char (point-min))
+   (search-forward "XXX")
+   (py-fill-paragraph)
+   (search-forward "self")
+   (back-to-indentation)
+   (should (eq (current-column) 8))
+   (should (eq (count-lines (point-min) (point)) 5))
+   (forward-line -1)))
+
 (provide 'py-ert-fill-tests)
 ;;; py-ert-fill-tests.el ends here

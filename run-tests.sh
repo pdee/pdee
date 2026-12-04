@@ -22,7 +22,7 @@
 
 # Code:
 
-if [ $1 == en ]; then
+if [ -s $HOME/emacsLatest/src/emacs ]; then
     export EMACS=$(echo $(alias $1) | sed "s,alias [^~]*.\([^ ]*\).*,$HOME\1,g")
 elif [ $1 == e25 ]; then
     export EMACS=$(echo $(alias $1) | sed "s,alias [^~]*.\([^ ]*\).*,$HOME\1,g")
