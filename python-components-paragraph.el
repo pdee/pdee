@@ -80,69 +80,36 @@ Argument END end of the region."
       (unless (py-escaped-p) (insert-and-inherit 32) (insert-and-inherit 92))
       (ignore-errors (forward-line 1)))))
 
-(defun py-fill-comment (&optional justify)
+(defun py--fill-comment-intern (beg end comment-fill-prefix)
+  ""
+  (goto-char beg)
+  (end-of-line)
+  (while (< py-comment-fill-column (current-column))
+    (backward-word))
+  (unless (eolp)
+    (newline 1) 
+    (end-of-line) (py-fixup-whitespace)
+    (beginning-of-line)
+    (insert comment-fill-prefix)
+    (py--fill-comment-intern (point) end comment-fill-prefix)))
+
+(defun py-fill-comment (&optional pps)
   "Fill the comment paragraph at point.
-Optional argument JUSTIFY: see ‘fill-paragraph’."
-  (interactive "*P")
-  (let (;; Non-nil if the current line contains a comment.
-        has-comment
-
-        ;; If has-comment, the appropriate fill-prefix (format "%s" r the comment.
-        comment-fill-prefix)
-
-    ;; Figure out what kind of comment we are looking at.
-    (save-excursion
-      (beginning-of-line)
-      (cond
-       ;; A line with nothing but a comment on it?
-       ((looking-at "[ \t]*#[# \t]*")
-        (setq has-comment t
-              comment-fill-prefix (buffer-substring (match-beginning 0)
-                                                    (match-end 0))))
-
-       ;; A line with some code, followed by a comment? Remember that the hash
-       ;; which starts the comment should not be part of a string or character.
-       ((progn
-          (while (not (looking-at "#\\|$"))
-            (skip-chars-forward "^#\n\"'\\")
-            (cond
-             ((eq (char-after (point)) ?\\) (forward-char 2))
-             ((memq (char-after (point)) '(?\" ?')) (forward-sexp 1))))
-          (looking-at "#+[\t ]*"))
-        (setq has-comment t)
-        (setq comment-fill-prefix
-              (concat (make-string (current-column) ? )
-                      (buffer-substring (match-beginning 0) (match-end 0)))))))
-
-    (if (not has-comment)
-        (fill-paragraph justify)
-
-      ;; Narrow to include only the comment, and then fill the region.
-      (save-restriction
-        (narrow-to-region
-
-         ;; Find the first line we should include in the region to fill.
-         (save-excursion
-           (while (and (zerop (forward-line -1))
-                       (looking-at "^[ \t]*#")))
-
-           ;; We may have gone to far.  Go forward again.
-           (or (looking-at "^[ \t]*#")
-               (forward-line 1))
-           (point))
-
-         ;; Find the beginning of the first line past the region to fill.
-         (save-excursion
-           (while (progn (forward-line 1)
-                         (looking-at "^[ \t]*#")))
-           (point)))
-
-        ;; Lines with only hashes on them can be paragraph boundaries.
-        (let ((paragraph-start (concat paragraph-start "\\|[ \t#]*$"))
-              (paragraph-separate (concat paragraph-separate "\\|[ \t#]*$"))
-              (fill-prefix comment-fill-prefix))
-          (fill-paragraph justify))))
-    t))
+Optional argument PPS: result of ‘parse-partial-sexp’"
+  (interactive "*")
+  (let* ((pps (or pps (parse-partial-sexp (point-min) (point))))
+         (beg (nth 8 pps))
+         (comment-fill-prefix
+          (progn (goto-char beg)
+                 ;; (if (eq (current-indentation) (current-column))
+                 (concat (make-string (- (point) (line-beginning-position)) 32) comment-start " ")))
+         (end (copy-marker (py-forward-comment))))
+    (save-restriction
+      (narrow-to-region (progn (goto-char beg) (line-beginning-position)) end)
+      ;; (goto-char beg)
+      (py--fill-comment-intern beg end comment-fill-prefix)
+      ;; (py--fill-region beg end comment-fill-prefix)
+      ))) 
 
 (defun py--in-or-behind-or-before-a-docstring (pps)
   "Return start/end position of a docstring, if inside.
@@ -151,7 +118,8 @@ Nil otherwise
 Argument PPS result of ‘parse-partial-sexp’."
   (interactive "*")
   (save-excursion
-    (let ((pps (or pps
+    (let ((orig-line (py-count-lines)) 
+          (pps (or pps
                    (cond ((looking-back (concat py-delimiter-re "[ \t]*") (line-beginning-position))
                           (goto-char (match-beginning 0))
                           (skip-chars-backward "^ \t\r\n\f")
@@ -168,7 +136,7 @@ Argument PPS result of ‘parse-partial-sexp’."
                   (< 0 (abs (skip-chars-backward " \t\r\n\f")))
                   (py-backward-comment)))
           (back-to-indentation)
-          (when (looking-at py-def-or-class-re)
+          (when (and (<  (py-count-lines) orig-line)(looking-at py-def-or-class-re))
             (nth 8 pps)))))))
 
 (defun py--skip-raw-string-front-fence ()
@@ -389,8 +357,11 @@ Return position of first line incluse empty line according to style"
                                  (line-beginning-position))
                           end-raw)
                    (progn (end-of-line)
-                          (py--forward-paragraph)
-                          (line-beginning-position)))))))
+                          (cond ((py-in-comment-p)
+                                 (goto-char (nth 8 pps))
+                                 (py-forward-comment))
+                                (t (py--forward-paragraph)
+                                   (line-beginning-position)))))))))
          ;; (labelled (progn (goto-char beg) (skip-chars-forward "\"'") (skip-chars-forward " \t\r\n\f") (looking-at (concat py-star-labelled-re "\\|" py-colon-labelled-re))))
          ;; ‘labelled’ reached beg
          (this-fill-prefix (make-string (current-indentation) 32)))
@@ -399,9 +370,9 @@ Return position of first line incluse empty line according to style"
       (cond ((nth 4 pps) ;; inside comment
              (goto-char (nth 8 pps))
 
-             (py-fill-comment))
-             ((looking-at "[ \t]*#[# \t]*")
-              (py-fill-comment))
+             (py-fill-comment pps))
+            ((looking-at "[ \t]*#[# \t]*")
+             (py-fill-comment pps))
             ;; (labelled (py-fill-labelled-string beg end this-fill-prefix))
             ((and docstring
                   (or (eq docstring beg)

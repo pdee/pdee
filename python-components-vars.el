@@ -569,6 +569,7 @@ Any non-integer value means do not use a different value of
   :type '(choice (integer)
                  (const :tag "Use the current ‘fill-column’" t))
   :tag "py-docstring-fill-column"
+  :local t
   :group 'python-mode)
 
 (defcustom py-comment-fill-column 79
@@ -578,6 +579,7 @@ Any non-integer value means do not use a different value of
   :type '(choice (integer)
                  (const :tag "Use the current ‘fill-column’" t))
   :tag "py-comment-fill-column"
+  :local t
   :group 'python-mode)
 
 (defcustom py-fontify-shell-buffer-p nil
@@ -2414,6 +2416,7 @@ Travels the indentifiers. Default is t.
 See also command ‘py-toggle-underscore-word-syntax-p’")
 
 (defvar py-autofill-timer nil)
+
 (defvar py-fill-column-orig fill-column
   "Used to reset fill-column")
 
