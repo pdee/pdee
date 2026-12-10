@@ -107,7 +107,7 @@
 (autoload 'python-mode "python-mode" "Python Mode." t)
 
 (defun all-mode-setting ()
-  (interactive) 
+  (interactive)
   (set (make-local-variable 'indent-tabs-mode) py-indent-tabs-mode)
   (set (make-local-variable 'electric-indent-inhibit) nil)
   (set (make-local-variable 'outline-regexp)
@@ -203,8 +203,11 @@
               (if py-electric-backspace-p (py-electric-backspace-mode 1)
                 (py-electric-backspace-mode -1))))
   (if py-auto-fill-mode
-      (add-hook 'python-mode-hook 'py--run-auto-fill-timer)
-    (remove-hook 'python-mode-hook 'py--run-auto-fill-timer))
+      (progn
+        (add-hook 'python-mode-hook 'py--run-auto-fill-timer)
+        (add-hook 'python-mode-hook 'auto-fill-mode))
+    (remove-hook 'python-mode-hook 'py--run-auto-fill-timer)
+    (remove-hook 'python-mode-hook 'auto-fill-mode))
   (add-hook 'python-mode-hook
             (lambda ()
               (setq imenu-create-index-function py--imenu-create-index-function)))

@@ -119,6 +119,7 @@ module-qualified names."
         (setq fill-column py-comment-fill-column)
         (auto-fill-mode 1))
     (set (make-local-variable (quote py-comment-auto-fill-p)) nil)
+    (setq fill-column py-fill-column-orig)
     (auto-fill-mode -1)))
 
 (defun py-comment-auto-fill-on ()
@@ -983,6 +984,20 @@ Returns imports"
     ;; (setq imports (replace-regexp-in-string ";$" "" imports)))
     (when (and py-verbose-p (called-interactively-p 'any)) (message "%s" imports))
     imports))
+
+
+;; (defun py--set-auto-fill-function ()
+;;   ""
+;;   (when py-comment-auto-fill-p  (setq auto-fill-function 'py-fill-comment)))
+
+(defun py--update-auto-fill-hook ()
+  ""
+  (if py-auto-fill-mode
+      (progn
+        (add-hook 'python-mode-hook 'py--run-auto-fill-timer)
+        (add-hook 'python-mode-hook 'auto-fill-mode))
+    (remove-hook 'python-mode-hook 'py--run-auto-fill-timer)
+    (remove-hook 'python-mode-hook 'auto-fill-mode)))
 
 (provide 'python-components-intern)
  ;;;  python-components-intern.el ends here

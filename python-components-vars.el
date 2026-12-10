@@ -285,6 +285,9 @@ Default is t"
   "\\(# *coding[ \t]*=\\|#[ \t]*\-*\-[ \t]*coding:\\|#[ \t]*encoding:\\)[ \t]*\\([[:graph:]+]\\)"
  "Fetch the coding cookie maybe.")
 
+(defvar py-comment-auto-fill-p nil
+  "See customizable ‘py-comment-auto-fill-p’")
+
 (defcustom py-comment-auto-fill-p nil
   "When non-nil, fill comments.
 
@@ -293,7 +296,7 @@ Defaut is nil"
   :type 'boolean
   :tag "py-comment-auto-fill-p"
   :group 'python-mode
-  :safe 'booleanp)
+  :safe 'boolean)
 
 (defcustom py-sexp-use-expression-p nil
   "If non-nil, ‘forward-sexp’ will call ‘py-forward-expression’.
@@ -491,11 +494,8 @@ Default is  non-nil"
 (defvar py-star-labelled-re    "[ \t]*\\([\\*-]\\) +\\([[:graph:]]\\)"
   "When looking at a star label.")
 
-;; (setq  py-star-labelled-re "^[ \t]*\\([\\*-]\\) +\\([[:graph:]]\\)")
-
 (defvar py-colon-labelled-re  "[ \\t]*\\([[:graph:]]\\)* * :  *\\([[:graph:]]+\\)"
   "When looking at a colon label.")
-;; (setq py-colon-labelled-re "[ \\t]*\\([[:graph:]]\\)* * :  *\\([[:graph:]]+\\)")
 
 (defvar py-labelled-re (concat py-colon-labelled-re "\\|" py-star-labelled-re)
   "When looking at label.")
@@ -3516,9 +3516,9 @@ Default nil"
   :tag "py-electric-backspace-p"
   :group 'python-mode
   :safe 'booleanp
-  :set (lambda (symbol value)
-         (set-default symbol value)
-         (py-electric-backspace-mode (if value 1 0))))
+  :set #'(lambda (symbol value)
+           (set-default symbol value)
+           (py-electric-backspace-mode (if value 1 0))))
 
 (defcustom py-mark-decorators nil
   "If decorators should be marked too.

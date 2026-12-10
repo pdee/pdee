@@ -90,7 +90,8 @@ Argument END end of the region."
     (newline 1) 
     (end-of-line) (py-fixup-whitespace)
     (beginning-of-line)
-    (insert comment-fill-prefix)
+    (insert "# ")
+    (indent-according-to-mode) 
     (py--fill-comment-intern (point) end comment-fill-prefix)))
 
 (defun py-fill-comment (&optional pps)
@@ -473,8 +474,9 @@ Fill according to ‘py-docstring-style’ "
     (let ((pps (parse-partial-sexp (point-min) (point))))
       (if (nth 3 pps)
           (py-fill-string nil pps)
-        ;; (py-fill-comment pps)
-        (do-auto-fill)))))
+        (py-fill-comment pps)
+        ;; (do-auto-fill)
+        ))))
 
 (defun py-fill-string-django ()
   "Fill docstring according to Django's coding standards style.

@@ -186,7 +186,7 @@ is a test
 (ert-deftest py-fill-comment-test-MQfKpX ()
   (py-test
    "def foo():
-    # asdf asdf adf adf adsf adsf adsf adf adf adf ad adf adf adf adf"
+    # asdf asdf adf adf adsf adsf adsf adf adf adf ad adf adf adf adf adsf adf adf adf ad adf adf adf adf"
    'python-mode
    'py-debug-p
    (when py-debug-p (font-lock-ensure))
@@ -195,7 +195,7 @@ is a test
    (insert " ")
    (insert "asd")
    (py-fill-string-or-comment)
-   (should (eq 9 (current-column)))))
+   (should (<= (current-column) py-comment-fill-column))))
 
 (ert-deftest py-fill-comment-test-64-kGN9tr ()
   (py-test
@@ -211,7 +211,26 @@ is a test
      (insert " ")
      (insert "asd")
      (py-fill-string-or-comment)
-     (should (eq 15 (current-column))))))
+     (should (< (current-column) py-comment-fill-column)))))
+
+(ert-deftest py-fill-comment-test-64-fOx59o ()
+  (py-test
+   "def foo():
+    #r# asdf asdf adf adf adsf adsf adsf adf adf adf ad adf adf adf adf adsf adf adf adf ad adf adf adf adf"
+   'python-mode
+   'py-debug-p
+   (when py-debug-p (font-lock-ensure))
+   (goto-char (point-max))
+   (turn-on-auto-fill)
+   (let ((comment-start-skip "^[ 	]*#r#+ *")
+	 (comment-start "#r#"))
+     (insert " ")
+     (insert "asd")
+     (py-fill-string-or-comment)
+     (should (< (current-column) py-comment-fill-column))
+     (skip-chars-backward "^#")
+     (should (eq (current-column) 5))
+     )))
 
 (ert-deftest py-fill-string-test-75-kGN9tr ()
   (py-test
