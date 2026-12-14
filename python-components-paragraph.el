@@ -90,8 +90,8 @@ Argument END end of the region."
     (newline 1) 
     (end-of-line) (py-fixup-whitespace)
     (beginning-of-line)
-    (insert "# ")
-    (indent-according-to-mode) 
+    ;; (insert "# ")
+    (insert comment-fill-prefix)
     (py--fill-comment-intern (point) end comment-fill-prefix)))
 
 (defun py-fill-comment (&optional pps)
@@ -470,6 +470,8 @@ Fill according to ‘py-docstring-style’ "
 
 (defun py-fill-string-or-comment ()
   "Serve auto-fill-mode"
+  (when (<  (current-indentation) (py-compute-indentation) )
+    (indent-according-to-mode)) 
   (unless (< (current-column) fill-column)
     (let ((pps (parse-partial-sexp (point-min) (point))))
       (if (nth 3 pps)

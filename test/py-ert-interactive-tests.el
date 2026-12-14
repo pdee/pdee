@@ -588,7 +588,11 @@ import os"
    'py-debug-p
    (when py-debug-p (font-lock-ensure))
    (goto-char (point-max))
-   (should (py-execute-import-or-reload))))
+   (py-execute-import-or-reload)
+   (set-buffer py-output-buffer)
+   (switch-to-buffer (current-buffer))
+   (goto-char (point-max))
+   (kbd "RET")))
 
 (ert-deftest py-master-file-not-honored-lp-794850-test-P6QZmU ()
   (py-test

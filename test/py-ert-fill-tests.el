@@ -195,6 +195,7 @@ is a test
    (insert " ")
    (insert "asd")
    (py-fill-string-or-comment)
+   (sit-for 0.1) 
    (should (<= (current-column) py-comment-fill-column))))
 
 (ert-deftest py-fill-comment-test-64-kGN9tr ()
@@ -228,8 +229,8 @@ is a test
      (insert "asd")
      (py-fill-string-or-comment)
      (should (< (current-column) py-comment-fill-column))
-     (skip-chars-backward "^#")
-     (should (eq (current-column) 5))
+     (back-to-indentation) 
+     (should (eq (current-column) 4))
      )))
 
 (ert-deftest py-fill-string-test-75-kGN9tr ()
@@ -771,5 +772,23 @@ def baz():
    (should (eq (count-lines (point-min) (point)) 5))
    (forward-line -1)))
 
+(ert-deftest py-ert-fill-comment-test-n0Wlv7 ()
+  (py-test
+      "inst.a, inst.b, inst.c = 'foo', 'bar', 'baz' # asdf asdf asdf asdf asdf asdfasdf asdfasdf
+# aasdf asdf asdf asdfasdfa asdf asdf asdf asdf"
+    'python-mode
+    'py-debug-p
+    (when py-debug-p (font-lock-ensure))
+    (goto-char (point-max))
+    (skip-chars-backward " \t\r\n\f")
+    ;; (auto-fill-mode 1)
+    (let ((py-comment-auto-fill-p t))
+      (forward-char -1)
+      ;; (should (eq auto-fill-function 'py-fill-string-or-comment))
+      (should (eq (py-compute-indentation) 45))
+      ;; (should (eq (current-indentation) 45))
+      )))
+
+;;  "inst.a, inst.b, inst.c = 'foo', 'bar', 'baz' # asdf asdf asdf asdf asdf asdfasdf asdfasdf a asdf asdf asdf asdfasdfa asdf asdf asdf asdf"
 (provide 'py-ert-fill-tests)
 ;;; py-ert-fill-tests.el ends here

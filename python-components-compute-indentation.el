@@ -284,14 +284,22 @@ LIEP stores line-end-position at point-of-interest
                      ;;     ]
                      ;; }}
                      (t (goto-char (nth 8 pps))
-                      (if
-                          (or line (< (py-count-lines (point-min) (point)) origline))
-                          (current-column)
-                        (py-compute-indentation iact orig origline closing line nesting (+ repeat 1) indent-offset liep beg)))))
+                        (if
+                            (or line (< (py-count-lines (point-min) (point)) origline))
+                            (current-column)
+                          (py-compute-indentation iact orig origline closing line nesting (+ repeat 1) indent-offset liep beg)))))
                    ((and (looking-at "\"\"\"\\|'''") (not (bobp)))
                     (py-backward-statement)
                     (py-compute-indentation iact orig origline closing line nesting (+ repeat 1) indent-offset liep beg))
                    ;; comments
+                   ;; at the start of an inline comment?
+                   ;; inst.a, inst.b, inst.c = 'foo', 'bar', 'baz' # asdf asdf asdf asdf asdf
+                   ;; # asdfasdf asdfasdf a asdf asdf asdf asdfasdfa asdf asdf asdf asdf
+                   ((and
+                     line
+                     (looking-at (concat "[ \t]*" comment-start))
+                     (not (looking-back "^[ \t]*" (line-beginning-position))))
+                    (+ (current-column) 1))
                    ((or
                      (nth 8 pps)
                      (and
